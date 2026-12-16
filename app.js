@@ -70,6 +70,7 @@ function productCardHtml(p){
 function fixAcct(){ if(settings && String(settings.bankAccount||"").replace(/\s/g,"")==="5071274473") settings.bankAccount="MN050005005071274473"; }
 async function loadProducts(){
   products=await api("/api/products");
+  scBuild();
   if(!products.length) $("products").innerHTML=`<div class="admin-card">Одоогоор бараа нэмэгдээгүй байна.</div>`;
   else filterProducts();
   openProductFromUrl();
@@ -1702,3 +1703,45 @@ function exportSales(){
   const blob=new Blob(["\ufeff"+rows.map(r=>r.map(cell).join(",")).join("\r\n")],{type:"text/csv;charset=utf-8"});
   const aEl=document.createElement("a"); aEl.href=URL.createObjectURL(blob); aEl.download="borluulalt-"+(salesMonth||"buh")+".csv"; document.body.appendChild(aEl); aEl.click(); aEl.remove();
 }
+
+// ---------- Нүүр: бараа слайдер (showcase)
+let scList=[], scIdx=0, scTimer=null, scSig="";
+function scStock(p){ const s=Array.isArray(p.sizes)?p.sizes:[]; return (s.length?s.reduce((t,z)=>t+(Number(z.qty)||0),0):Number(p.stock||0))>0; }
+function scImg(p){ return p.image||(Array.isArray(p.images)&&p.images[0])||""; }
+function scBuild(){
+  const sec=$("showcase"); if(!sec) return;
+  const all=(products||[]).filter(p=>scImg(p)&&scStock(p));
+  const list=all.filter(p=>p.featured).concat(all.filter(p=>!p.featured)).slice(0,12);
+  const sig=list.map(p=>p.id+":"+p.name+":"+scImg(p)).join("|");
+  if(sig===scSig) return; scSig=sig;
+  clearInterval(scTimer);
+  if(list.length<2){ sec.classList.add("hidden"); scList=[]; return; }
+  scList=list; scIdx=0;
+  const n=list.length, pad=v=>String(v).padStart(2,"0");
+  $("scStage").innerHTML=list.map((p,i)=>`<article class="sc-slide${i===0?" on":""}" data-i="${i}">
+    <div class="sc-photo" onclick="openProductModal(${p.id})"><img src="${esc(scImg(p))}" alt="" ${i<2?"":'loading="lazy"'} draggable="false">${salePct(p)?`<span class="sc-sale">−${salePct(p)}%</span>`:""}</div>
+    <div class="sc-info">
+      <div class="sc-no">${pad(i+1)} / ${pad(n)}</div>
+      <h2 class="sc-title">${esc(p.name)}</h2>
+      <p class="sc-desc">${esc(p.description||"")}</p>
+      <div class="sc-row"><button type="button" class="sc-more" onclick="openProductModal(${p.id})">ДЭЛГЭРЭНГҮЙ <span>↗</span></button><span class="sc-price">${money(p.price)}</span></div>
+    </div>
+  </article>`).join("");
+  sec.classList.remove("hidden");
+  scShow(0); scAuto();
+}
+function scShow(i){
+  const n=scList.length; if(!n) return;
+  scIdx=(i+n)%n;
+  document.querySelectorAll("#scStage .sc-slide").forEach((el,k)=>el.classList.toggle("on",k===scIdx));
+  const pad=v=>String(v).padStart(2,"0");
+  const c=$("scCount"); if(c) c.textContent=pad(scIdx+1)+" / "+pad(n);
+  const nx=scList[(scIdx+1)%n]; if(nx){ const im=new Image(); im.src=scImg(nx); }
+}
+function scMove(d){ scShow(scIdx+d); scAuto(); }
+function scAuto(){ clearInterval(scTimer); if(scList.length>1) scTimer=setInterval(()=>{ if(!document.hidden) scShow(scIdx+1); },5500); }
+(function(){
+  let x0=null,y0=0;
+  document.addEventListener("touchstart",e=>{ const s=e.target.closest&&e.target.closest("#showcase"); if(!s){x0=null;return;} x0=e.touches[0].clientX; y0=e.touches[0].clientY; clearInterval(scTimer); },{passive:true});
+  document.addEventListener("touchend",e=>{ if(x0===null) return; const dx=e.changedTouches[0].clientX-x0, dy=e.changedTouches[0].clientY-y0; x0=null; if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)) scMove(dx<0?1:-1); else scAuto(); },{passive:true});
+})();
