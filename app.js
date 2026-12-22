@@ -491,6 +491,7 @@ function setType(btn){ activeType=btn.dataset.type; activeSize=""; renderSubFilt
 let activeGender="", activeKind="", activeMaker="", activeSize="";
 const GENDER_LABELS={women:"Эмэгтэй",men:"Эрэгтэй",kids:"Хүүхэд"};
 const KIND_LABELS={pants:"Өмд",sport:"Дасгалын хувцас",tracksuit:"Подволк",shirt:"Цамц",hoodie:"Hoodie"};
+const COSTCO_LABELS={beauty:"Гоо сайхан",home:"Гэр ахуй",electronics:"Цахилгаан хэрэгсэл",food:"Хүнс",fridge:"Хөргөгчинд байдаг хүнс",sweets:"Амттан"};
 const MAKER_LABELS={nike:"Nike",adidas:"Adidas",under_armour:"Under Armour",other:"Бусад"};
 function sizeTokens(p){
   return (Array.isArray(p.sizes)?p.sizes:[]).filter(z=>Number(z.qty)>0).map(z=>String(z.size).trim().split(/[\s\-–/]+/)[0].toLowerCase()).filter(Boolean);
@@ -502,6 +503,7 @@ function chipRow(items,active,fn){
 }
 function renderSubFilters(){
   const el=$("subFilters"); if(!el) return;
+  if(activeBrand==="costco"){ el.innerHTML=chipRow([["","Бүгд"],...Object.entries(COSTCO_LABELS)],activeKind,"setSub.bind(null,'kind')"); return; }
   if(activeBrand!=="outlet_clothes" && activeBrand!=="outlet_shoes"){ el.innerHTML=""; return; }
   const clothes=activeBrand==="outlet_clothes";
   const base=products.filter(p=>p.brand===activeBrand && (activeType==="order"?p.category==="order":p.category!=="order"));
@@ -572,6 +574,7 @@ function filterProducts(){
       ? filtered.filter(p=>!BRAND_KEYS.includes(p.brand))
       : filtered.filter(p=>p.brand === activeBrand);
   }
+  if(activeBrand==="costco" && activeKind) filtered=filtered.filter(p=>p.kind===activeKind);
   if(activeBrand==="outlet_clothes"){
     if(activeGender) filtered=filtered.filter(p=>p.gender===activeGender);
     if(activeKind) filtered=filtered.filter(p=>p.kind===activeKind);
@@ -594,7 +597,7 @@ function filterProducts(){
   }
   const ready=filtered.filter(p=>p.category!=="order");
   el.innerHTML=
-    productSection("🔥 Өнөөдрийн онцлох","Хамгийн их үзэлттэй бараа",ready.filter(p=>p.featured&&inStock(p)))+
+    productSection("🔥 Өнөөдрийн онцлох","Хамгийн их үзэлттэй бараа",ready.filter(p=>p.featured&&inStock(p)),"sec-featured")+
     productSection("🇲🇳 Монголд бэлэн — шууд аваарай","Хүргэлт 7,000₮",by("mn_belen"))+
     productSection("🇰🇷 Солонгост бэлэн","Солонгост хүлээн авах эсвэл Монголд авах",by("kr_belen"),"sec-kr")+
     productSection("Бусад","",ready.filter(p=>!["mn_belen","kr_belen"].includes(p.category)))
@@ -795,7 +798,7 @@ async function adminTab(tab){
               <option value="olive_young">Olive Young</option>
             </select>
             <select id="pgender"><option value="">Хүйс (хувцас)</option><option value="women">Эмэгтэй</option><option value="men">Эрэгтэй</option><option value="kids">Хүүхэд</option></select>
-            <select id="pkind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option></select>
+            <select id="pkind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option><option value="beauty">Costco · Гоо сайхан</option><option value="home">Costco · Гэр ахуй</option><option value="electronics">Costco · Цахилгаан хэрэгсэл</option><option value="food">Costco · Хүнс</option><option value="fridge">Costco · Хөргөгчинд байдаг хүнс</option><option value="sweets">Costco · Амттан</option></select>
             <select id="pmaker"><option value="">Брэнд (гутал)</option><option value="nike">Nike</option><option value="adidas">Adidas</option><option value="under_armour">Under Armour</option><option value="other">Бусад</option></select>
           </div>
           <input id="ppickup" placeholder="📍 Авах цэг (жиш: Улаанбаатар, Драгон карго)">
@@ -1720,3 +1723,16 @@ function exportSales(){
   const aEl=document.createElement("a"); aEl.href=URL.createObjectURL(blob); aEl.download="borluulalt-"+(salesMonth||"buh")+".csv"; document.body.appendChild(aEl); aEl.click(); aEl.remove();
 }
 
+
+// Нүүрний хурдан ангилал
+function quickGo(k){
+  selectType("ready");
+  const q=$("productSearch"); if(q) q.value="";
+  const tab=document.querySelector('.brand-tab[data-brand="'+((k==="featured"||k==="kr")?"":k)+'"]');
+  if(tab) setBrand(tab);
+  document.querySelectorAll("#quickNav .qk").forEach(b=>b.classList.toggle("on",b.dataset.qk===k));
+  setTimeout(()=>{
+    const el=(k==="featured"?$("sec-featured"):k==="kr"?$("sec-kr"):null)||$("shopSec");
+    if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
+  },60);
+}
