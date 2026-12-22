@@ -1158,3 +1158,6 @@ body{padding-bottom:84px}
 .sh-price{font-size:.9rem}
 .theme-dark .grid.wrap.shelf-grid{gap:18px 8px}
 @media(min-width:720px){.shelf-card{flex-basis:190px}}
+
+.sale-timer{margin:8px 0 2px;font-size:.8rem;font-weight:700;color:#e11d48}
+.sh-tag.sale{color:#e11d48;font-weight:700;margin-left:6px}
