@@ -112,15 +112,19 @@ function renderCart(){
     ? cart.map((x,i)=>`<div class="cart-item">${thumb(x)}<div class="ci-info"><b>${esc(x.name)}</b>${x.size?`<span>Размер: ${esc(x.size)}</span>`:""}<span>${money(x.price)}</span></div><div class="ci-right"><div class="qty"><button type="button" onclick="changeQty(${i},-1)">−</button><span>${x.qty}</span><button type="button" onclick="changeQty(${i},1)">+</button></div><b>${money(x.price*x.qty)}</b><button type="button" class="ci-del" onclick="removeFromCart(${i})">Устгах</button></div></div>`).join("")+`<div id="cartSummary">${cartSummaryHtml()}</div>`
     : `<p class="cart-empty">Сагс хоосон байна.</p>`;
 }
+const CARGO_ORDER_PER_KG=7500;
+function isDeferred(x){ return x.brand==="costco" && x.category!=="mn_belen" && !x.cargo_included; } // Costco: карго ирсний дараа тусдаа
 function cargoCalc(){
-  const items=cart.filter(x=>!x.cargo_included);
+  const items=cart.filter(x=>!x.cargo_included && !isDeferred(x));
   const rawKg=items.reduce((s,x)=>s+(Number(x.weight_kg)||0)*x.qty,0);
   const kg=items.length?Math.max(1,rawKg):0; // доод тал нь 1 кг
   const missing=items.some(x=>!(Number(x.weight_kg)>0)) && rawKg<1;
   const fee=Math.round(kg*CARGO_PER_KG);
   const goods=cart.reduce((s,x)=>s+x.price*x.qty,0);
   const pickup=deliveryMode()==="pickup";
-  return {kg,missing,fee,goods,allIncluded:items.length===0,pickup,delivery:pickup?0:CARGO_DELIVERY};
+  const hasDeferred=cart.some(isDeferred);
+  const upfront=cart.some(x=>!isDeferred(x));
+  return {kg,missing,fee,goods,allIncluded:items.length===0,pickup,hasDeferred,upfront,delivery:(pickup||!upfront)?0:CARGO_DELIVERY};
 }
 function hasCostco(){ return cart.some(x=>x.brand==="costco"); }
 function deliveryMode(){
@@ -135,16 +139,17 @@ function cartSummaryHtml(){
   if(typeof checkoutMode!=="function" || checkoutMode()!=="cargo")
     return `<div class="cart-total"><span>Барааны нийт дүн</span><b>${money(goods)}</b></div>`;
   const c=cargoCalc();
+  const defRow=c.hasDeferred?`<div class="sum-row"><span>✈️ Costco барааны карго (1 кг = ${money(CARGO_ORDER_PER_KG)})</span><b class="inc">Ирсний дараа тусдаа</b></div>`:"";
   const cargoRow=c.allIncluded
-    ? `<div class="sum-row"><span>🚚 Карго</span><b class="inc">Үнэд орсон</b></div>`
-    : `<div class="sum-row"><span>🚚 Карго (${kgText(c.kg)} кг × ${money(CARGO_PER_KG)})</span><b>${c.missing?"~ ":""}${money(c.fee)}</b></div>${c.missing?`<div class="sum-warn">⚠️ Зарим барааны жин оруулаагүй тул карго урьдчилсан дүн.</div>`:""}`;
+    ? (c.upfront?`<div class="sum-row"><span>🚚 Карго</span><b class="inc">Үнэд орсон</b></div>`:"")+defRow
+    : `<div class="sum-row"><span>🚚 Карго (${kgText(c.kg)} кг × ${money(CARGO_PER_KG)})</span><b>${c.missing?"~ ":""}${money(c.fee)}</b></div>${c.missing?`<div class="sum-warn">⚠️ Зарим барааны жин оруулаагүй тул карго урьдчилсан дүн.</div>`:""}`+defRow;
   const total=goods+c.fee+c.delivery;
   return `<div class="cart-sum">
     <div class="sum-row"><span>🛍️ Барааны үнэ</span><b>${money(goods)}</b></div>
     ${cargoRow}
-    <div class="sum-row"><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":money(c.delivery)}</b></div>
-    <div class="sum-row total"><span>Нийт дүн</span><b>${c.missing?"~ ":""}${money(total)}</b></div>
-    <div class="sum-note">💳 Бүх дүнг одоо шилжүүлнэ: <b>${c.missing?"~ ":""}${money(total)}</b> (бараа + карго + хүргэлт).</div>
+    <div class="sum-row"><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":(c.upfront?money(c.delivery):"Каргонд тусдаа")}</b></div>
+    <div class="sum-row total"><span>Одоо төлөх дүн</span><b>${c.missing?"~ ":""}${money(total)}</b></div>
+    <div class="sum-note">💳 ${c.hasDeferred?"Одоо шилжүүлэх":"Бүх дүнг одоо шилжүүлнэ"}: <b>${c.missing?"~ ":""}${money(total)}</b> ${c.hasDeferred?(c.upfront?"(бараа"+(c.fee||c.delivery?" + карго + хүргэлт":"")+")":"(зөвхөн барааны үнэ)")+`. ✈️ Costco барааны карго <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — Монголд ирсний дараа каргонд тусад нь төлнө.`:"(бараа + карго + хүргэлт)."}</div>
   </div>`;
 }
 function changeQty(i,d){
@@ -191,6 +196,12 @@ function updateCheckoutMode(){
     cbox.innerHTML = included
       ? `<b>🚗 Express газрын карго</b><p>📅 12-14 хоног (Мягмар, Баасан гаригт каргонд өгнө.)<br>🏠 Гэр хүргэлт + 9,000₮<br>Хүргэлтийн төлбөрийг шууд нийт дүнд бодож төлнө.</p>`
       : cbox.dataset.std;
+    const nDef=cart.filter(isDeferred).length;
+    if(nDef && nDef===cart.length){
+      cbox.innerHTML=`<b>🛒 Costco бараа</b><p>📅 14-21 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>🚚 Карго: 1 кг = ${money(CARGO_ORDER_PER_KG)} — Монголд ирсний дараа Oneway cargo-д <b>тусад нь төлж</b> авна.<br>Одоо зөвхөн барааны үнийг шилжүүлнэ.</p>`;
+    } else if(nDef){
+      cbox.innerHTML+=`<p>🛒 Costco бараа: 14-21 хоног. Карго 1 кг = ${money(CARGO_ORDER_PER_KG)} — ирсний дараа тусад нь төлнө.</p>`;
+    }
   }
 
   const dc=$("deliveryChoice");
@@ -255,8 +266,11 @@ function openProductModal(id, skipUrl){
     `:`<p class="pm-stock">${totalStock>0?"Бэлэн: "+totalStock+" ширхэг":"Дууссан"}</p>`}
     ${p.description?`<h3 class="section-sub">Тайлбар</h3><p class="pm-desc">${esc(p.description)}</p>`:""}
     <div class="pm-cargo">
-      <b>🚚 Express газрын карго</b>
-      <p>⏰ 12-14 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>💰 8,000₮ (1 кг) + 9,000₮ (гэр хүргэлт) = 17,000₮<br>Каргоны төлбөр, хүргэлтийн төлбөрийг шууд нийт бодож төлнө.</p>
+      ${p.brand==="costco"&&p.category!=="mn_belen"&&!p.cargo_included
+        ? `<b>🛒 Costco бараа</b>
+      <p>⏰ 14-21 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>🚚 Карго: <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — Монголд ирсний дараа Oneway cargo-д тусад нь төлж авна.<br>Одоо зөвхөн барааны үнийг шилжүүлнэ.</p>`
+        : `<b>🚚 Express газрын карго</b>
+      <p>⏰ 12-14 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>💰 8,000₮ (1 кг) + 9,000₮ (гэр хүргэлт) = 17,000₮<br>Каргоны төлбөр, хүргэлтийн төлбөрийг шууд нийт бодож төлнө.</p>`}
       ${p.pickup?`<p class="pm-pickup"><b>📍 Авах цэг:</b> ${esc(p.pickup)}</p>`:""}
     </div>
     <button class="primary" ${totalStock<=0?"disabled":""} onclick="addCartFromModal(${p.id})">${totalStock<=0?"Дууссан":"Сагсанд нэмэх"}</button>
@@ -405,7 +419,8 @@ async function submitOrder(){
     cargo_type = "ground";
     const cc=cargoCalc();
     const dl = cc.pickup ? "Каргоноос өөрөө очиж авна (Oneway cargo, 3-р эмнэлгийн хажууд)" : `Гэр хүргэлт ${CARGO_DELIVERY.toLocaleString("en-US")}₮`;
-    note = (cc.allIncluded ? "Карго үнэд орсон. " : `Карго ${cc.missing?"~":""}${kgText(cc.kg)}кг ≈ ${cc.fee.toLocaleString("en-US")}₮. `) + dl + " (нийт дүнд орсон)";
+    note = (cc.upfront ? ((cc.allIncluded ? "Карго үнэд орсон. " : `Карго ${cc.missing?"~":""}${kgText(cc.kg)}кг ≈ ${cc.fee.toLocaleString("en-US")}₮. `) + dl + " (нийт дүнд орсон)") : dl + " (каргонд тусдаа)");
+    if(cc.hasDeferred) note += `. Costco барааны карго 1кг=${CARGO_ORDER_PER_KG.toLocaleString("en-US")}₮ — ирсний дараа тусад нь төлнө (14-21 хоног)`;
   } else {
     if(mode === "mn_direct"){
       cargo_type = "delivery";
@@ -795,15 +810,16 @@ async function adminTab(tab){
               <option value="kr_belen">Солонгост бэлэн</option>
               <option value="order">Захиалгийн бараа</option>
             </select>
-            <select id="pbrand">
+            <select id="pbrand" onchange="syncProdFields('p')">
               <option value="">Төрөл сонгох</option>
               <option value="outlet_clothes">Outlet хувцас</option>
               <option value="outlet_shoes">Outlet гутал</option>
               <option value="costco">Costco</option>
               <option value="olive_young">Olive Young</option>
             </select>
+            <select id="pcostco" class="pf-costco hidden"><option value="">Costco ангилал</option><option value="beauty">Гоо сайхан</option><option value="home">Гэр ахуй</option><option value="electronics">Цахилгаан хэрэгсэл</option><option value="food">Хүнс</option><option value="fridge">Хөргөгчинд байдаг хүнс</option><option value="sweets">Амттан</option></select>
             <select id="pgender"><option value="">Хүйс (хувцас)</option><option value="women">Эмэгтэй</option><option value="men">Эрэгтэй</option><option value="kids">Хүүхэд</option></select>
-            <select id="pkind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option><option value="beauty">Costco · Гоо сайхан</option><option value="home">Costco · Гэр ахуй</option><option value="electronics">Costco · Цахилгаан хэрэгсэл</option><option value="food">Costco · Хүнс</option><option value="fridge">Costco · Хөргөгчинд байдаг хүнс</option><option value="sweets">Costco · Амттан</option></select>
+            <select id="pkind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option></select>
             <select id="pmaker"><option value="">Брэнд (гутал)</option><option value="nike">Nike</option><option value="adidas">Adidas</option><option value="under_armour">Under Armour</option><option value="other">Бусад</option></select>
           </div>
           <input id="ppickup" placeholder="📍 Авах цэг (жиш: Улаанбаатар, Драгон карго)">
@@ -843,6 +859,7 @@ async function adminTab(tab){
         <div id="adminProductsList"></div>`;
       window.__allProducts=ps;
       renderAdminProductsList(ps); renderStockSummary(ps);
+      syncProdFields("p");
     }
 
     if(tab==="orders"){
@@ -1255,7 +1272,7 @@ async function addProduct(){
     stock,
     category:$("pc").value,
     brand:$("pbrand").value,
-    gender:$("pgender").value, kind:$("pkind").value, maker:$("pmaker").value,
+    gender:$("pgender").value, kind:($("pbrand").value==="costco"?$("pcostco").value:$("pkind").value), maker:$("pmaker").value,
     image:pendingImages[0]||"",
     images:pendingImages,
     pickup:$("ppickup").value,
@@ -1275,7 +1292,7 @@ function openEditProduct(id){
   editingProductId=id;
   const set=(k,v)=>{ $("e_"+k).value=v??""; };
   set("name",p.name); set("price",baseFromProd(p)); set("krw",p.price_krw||""); set("old",pctFromOld(p)); set("weight",p.weight_kg>0?p.weight_kg:"");
-  set("cat",p.category||"order"); set("brand",p.brand||""); set("gender",p.gender||""); set("kind",p.kind||""); set("maker",p.maker||""); set("pickup",p.pickup||""); set("desc",p.description||"");
+  set("cat",p.category||"order"); set("brand",p.brand||""); set("gender",p.gender||""); set("kind",p.brand==="costco"?"":(p.kind||"")); set("costco",p.brand==="costco"?(p.kind||""):""); set("maker",p.maker||""); set("pickup",p.pickup||""); set("desc",p.description||"");
   $("e_cargo").checked=!!p.cargo_included; $("e_feat").checked=!!p.featured;
   $("e_sizes").innerHTML="";
   const sz=Array.isArray(p.sizes)?p.sizes:[];
@@ -1283,6 +1300,7 @@ function openEditProduct(id){
   set("stock",sz.length?"":(p.stock||""));
   editImages=(Array.isArray(p.images)&&p.images.length?p.images:(p.image?[p.image]:[])).slice(0,6);
   renderEditImages();
+  syncProdFields("e");
   $("e_title").textContent="✏️ "+(p.name||"Бараа засах");
   $("editProductModal").classList.remove("hidden");
 }
@@ -1317,7 +1335,7 @@ async function saveEditProduct(){
   try{
     await api("/api/admin/products/"+editingProductId,{method:"PUT",body:JSON.stringify({...orig,
       name,...applySale($("e_price").value,$("e_old").value),price_krw:$("e_krw").value,weight_kg:$("e_weight").value,
-      category:$("e_cat").value,brand:$("e_brand").value,gender:$("e_gender").value,kind:$("e_kind").value,maker:$("e_maker").value,pickup:$("e_pickup").value,description:$("e_desc").value,
+      category:$("e_cat").value,brand:$("e_brand").value,gender:$("e_gender").value,kind:($("e_brand").value==="costco"?$("e_costco").value:$("e_kind").value),maker:$("e_maker").value,pickup:$("e_pickup").value,description:$("e_desc").value,
       cargo_included:$("e_cargo").checked,featured:$("e_feat").checked,
       image:editImages[0]||"",images:editImages,sizes,stock})});
   }catch(e){ return alert(e.message); }
@@ -1513,8 +1531,8 @@ function renderPayBlock(){
     const c=cargoCalc(), g=c.goods, ap=c.missing?"~ ":"";
     rows=`<div class="pay-break">
       <div><span>🛍️ Барааны үнэ</span><b>${money(g)}</b></div>
-      <div><span>🚚 Карго${c.allIncluded?"":` (${kgText(c.kg)} кг)`}</span><b>${c.allIncluded?"Үнэд орсон":ap+money(c.fee)}</b></div>
-      <div><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":money(c.delivery)}</b></div>
+      <div><span>🚚 Карго${c.allIncluded?"":` (${kgText(c.kg)} кг)`}</span><b>${c.allIncluded?(c.upfront?"Үнэд орсон":"Ирсний дараа тусдаа"):ap+money(c.fee)}</b></div>
+      <div><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":(c.upfront?money(c.delivery):"Каргонд тусдаа")}</b></div>
     </div>`;
   }
   el.innerHTML=`<div class="pay-card">
@@ -1740,4 +1758,12 @@ function quickGo(k){
     const el=(k==="featured"?$("sec-featured"):k==="kr"?$("sec-kr"):null)||$("shopSec");
     if(el) el.scrollIntoView({behavior:"smooth",block:"start"});
   },60);
+}
+
+// Бараа нэмэх/засах: сонгосон төрлөөс хамаарч холбогдох талбарыг харуулна
+function syncProdFields(pre){
+  const br=($(pre==="e"?"e_brand":"pbrand")||{}).value||"";
+  const show=(id,on)=>{ const el=$(id); if(!el) return; const box=el.closest("label")||el; box.classList.toggle("hidden",!on); };
+  const g=pre==="e"?"e_gender":"pgender", k=pre==="e"?"e_kind":"pkind", m=pre==="e"?"e_maker":"pmaker", c=pre==="e"?"e_costco":"pcostco";
+  show(g,br==="outlet_clothes"); show(k,br==="outlet_clothes"); show(m,br==="outlet_shoes"); show(c,br==="costco");
 }
