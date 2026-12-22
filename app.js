@@ -1,3 +1,4 @@
+
 let editingProductId=null, products=[], cart=[], adminToken=localStorage.getItem("moode_admin_token")||"", settings={};
 
 // Keep the cart across page reloads.
@@ -37,6 +38,7 @@ async function init(){const s=await api("/api/settings");settings=s;fixAcct();$(
 
 /* ---------------- Storefront products ---------------- */
 
+function saleLeft(p){ if(!p||!p.sale_ends) return 0; const ms=new Date(p.sale_ends).getTime()-Date.now(); return ms>0?Math.ceil(ms/86400000):0; }
 function salePct(p){ const o=Number(p.old_price)||0, n=Number(p.price)||0; return o>n&&n>0?Math.round((1-n/o)*100):0; }
 function priceHtml(p){
   const o=Number(p.old_price)||0;
@@ -260,6 +262,7 @@ function openProductModal(id, skipUrl){
       ${priceHtml(p)}${salePct(p)?` <span class="sale-pill">−${salePct(p)}%</span>`:""}
       ${Number(p.price_krw)>0?`<span class="pm-krw">${won(p.price_krw)}</span>`:""}
     </div>
+    ${saleLeft(p)&&salePct(p)?`<div class="sale-timer">⏳ Хямдрал ${saleLeft(p)} хоногийн дараа дуусна</div>`:""}
     ${sizes.length?`
       <h3 class="section-sub">Хэмжээ сонгох</h3>
       <div class="pm-sizes">${sizes.map((sz,i)=>`<button type="button" class="pm-size ${Number(sz.qty)<=0?'is-out':''}" ${Number(sz.qty)<=0?'disabled':''} data-size="${esc(sz.size)}" onclick="pmSelectSize(this)">${esc(sz.size)} · ${Number(sz.qty)>0?sz.qty+' ширхэг':'дууссан'}</button>`).join("")}</div>
@@ -560,7 +563,8 @@ function shelfCardHtml(p){
   const imgs=(Array.isArray(p.images)&&p.images.length)?p.images:(p.image?[p.image]:[]);
   const cover=imgs[0]||'https://placehold.co/400x400?text=MOODE+SEOUL';
   const pct=salePct(p);
-  const tag=total<=0?`<span class="sh-tag out">Дууссан</span>`:(total<=3?`<span class="sh-tag low">Цөөхөн үлдсэн · ${total}</span>`:"");
+  const left=saleLeft(p);
+  const tag=total<=0?`<span class="sh-tag out">Дууссан</span>`:(total<=3?`<span class="sh-tag low">Цөөхөн үлдсэн · ${total}</span>`:"")+(left&&salePct(p)?`<span class="sh-tag sale">⏳ ${left} хоног</span>`:"");
   return `<article class="shelf-card${total<=0?" is-out":""}" onclick="openProductModal(${p.id})">
     <div class="sh-img"><img src="${esc(cover)}" alt="" loading="lazy" draggable="false"></div>
     <div class="sh-name">${esc(p.name)}</div>
@@ -804,6 +808,7 @@ async function adminTab(tab){
             <input id="pp" type="number" placeholder="Зарах үнэ ₮ (хямдарсан)">
             <input id="pkrw" type="number" placeholder="Үнэ ₩ (заавал биш)">
             <input id="pold" type="number" inputmode="decimal" min="0" max="99" placeholder="Хямдрал % (жиш: 30)">
+            <select id="psale"><option value="">⏳ Хямдрал хугацаагүй</option><option value="7">⏳ Хямдрал 7 хоног</option><option value="14">⏳ Хямдрал 14 хоног</option></select>
             <input id="pw" type="number" step="0.1" placeholder="Жин кг (жиш: 1.5) — картын тооцоонд">
             <select id="pc">
               <option value="mn_belen">Монголд бэлэн</option>
@@ -948,7 +953,7 @@ function renderAdminProductsList(ps){
     return `<div class="admin-card admin-card-row ${out?'is-out':''}">
       ${p.image?`<img class="admin-thumb" src="${p.image}">`:`<div class="admin-thumb admin-thumb-empty">MS</div>`}
       <div>
-        <b>${esc(p.name)}</b> — ${money(p.price)}${salePct(p)>0?` <s class="old-price">${money(p.old_price)}</s> <span class="sale-pill">−${salePct(p)}%</span>`:""}
+        <b>${esc(p.name)}</b> — ${money(p.price)}${salePct(p)>0?` <s class="old-price">${money(p.old_price)}</s> <span class="sale-pill">−${salePct(p)}%</span>`:""}${saleLeft(p)?` <small>⏳ ${saleLeft(p)} хоног</small>`:""}
         <span class="stock-pill ${out?'stock-out':'stock-in'}">${out?'Дууссан':'Үлдэгдэл '+p.stock}</span><br>
         <small>${esc(CATEGORY_LABELS[p.category]||p.category||"Ангилалгүй")}${p.brand?" · "+esc(BRAND_LABELS[p.brand]||p.brand):""}</small>
         ${p.sizes && p.sizes.length ? `<br><small>Хэмжээ: ${p.sizes.map(s=>`${esc(s.size)}(${s.qty})`).join(", ")}</small>` : ""}
@@ -1268,6 +1273,7 @@ async function addProduct(){
   try{ await api(url,{method,body:JSON.stringify({
     name:$("pn").value,
     ...applySale($("pp").value,$("pold").value),
+    sale_days:$("psale").value,
     price_krw:$("pkrw").value,
     stock,
     category:$("pc").value,
@@ -1291,6 +1297,9 @@ function openEditProduct(id){
   const p=(window.__allProducts||[]).find(x=>x.id==id); if(!p) return;
   editingProductId=id;
   const set=(k,v)=>{ $("e_"+k).value=v??""; };
+  { const es=$("e_sale"), left=saleLeft(p);
+    es.innerHTML='<option value="">⏳ Хямдрал хугацаагүй</option><option value="7">⏳ Дахин 7 хоног</option><option value="14">⏳ Дахин 14 хоног</option>'+(left>0?`<option value="keep">⏳ Одоогийнх (${left} хоног үлдсэн)</option>`:"");
+    es.value=left>0?"keep":""; }
   set("name",p.name); set("price",baseFromProd(p)); set("krw",p.price_krw||""); set("old",pctFromOld(p)); set("weight",p.weight_kg>0?p.weight_kg:"");
   set("cat",p.category||"order"); set("brand",p.brand||""); set("gender",p.gender||""); set("kind",p.brand==="costco"?"":(p.kind||"")); set("costco",p.brand==="costco"?(p.kind||""):""); set("maker",p.maker||""); set("pickup",p.pickup||""); set("desc",p.description||"");
   $("e_cargo").checked=!!p.cargo_included; $("e_feat").checked=!!p.featured;
@@ -1334,7 +1343,7 @@ async function saveEditProduct(){
   const orig=(window.__allProducts||[]).find(x=>x.id==editingProductId)||{};
   try{
     await api("/api/admin/products/"+editingProductId,{method:"PUT",body:JSON.stringify({...orig,
-      name,...applySale($("e_price").value,$("e_old").value),price_krw:$("e_krw").value,weight_kg:$("e_weight").value,
+      name,...applySale($("e_price").value,$("e_old").value),sale_days:$("e_sale").value,price_krw:$("e_krw").value,weight_kg:$("e_weight").value,
       category:$("e_cat").value,brand:$("e_brand").value,gender:$("e_gender").value,kind:($("e_brand").value==="costco"?$("e_costco").value:$("e_kind").value),maker:$("e_maker").value,pickup:$("e_pickup").value,description:$("e_desc").value,
       cargo_included:$("e_cargo").checked,featured:$("e_feat").checked,
       image:editImages[0]||"",images:editImages,sizes,stock})});
