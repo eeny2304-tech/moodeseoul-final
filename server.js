@@ -143,6 +143,7 @@ async function dbInit() {
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS kind text DEFAULT '';`);
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS maker text DEFAULT '';`);
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS featured boolean DEFAULT false;`);
+  await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS sale_ends timestamptz;`);
   await pool.query(`ALTER TABLE products ADD COLUMN IF NOT EXISTS brand text DEFAULT '';`);
   await pool.query(`ALTER TABLE orders ADD COLUMN IF NOT EXISTS receipt text DEFAULT '';`);
   // Images live in the database so they survive redeploys regardless of disk/volume setup.
@@ -244,14 +245,31 @@ function parseImages(raw) {
   return [];
 }
 
+// Хямдралын хугацаа: sale_days = "" (хугацаагүй) | "7" | "14" | undefined/"keep" (өөрчлөхгүй)
+async function applySaleDays(id, days, product){
+  if(days===undefined || days==="keep" || days===null) return;
+  let ends=null;
+  const n=Number(days);
+  if(n>0 && Number(product&&product.old_price)>0) ends=new Date(Date.now()+n*86400000).toISOString();
+  if(!usePostgres){ const d=loadJson(); const i=d.products.findIndex(x=>String(x.id)===String(id)); if(i>=0){ d.products[i].sale_ends=ends; saveJson(d); } return; }
+  await pool.query("UPDATE products SET sale_ends=$1 WHERE id=$2",[ends,id]);
+}
+// Хямдрал дууссан бол нийтэд хуучин үнээр харуулна
+function expireSale(p){
+  if(p.sale_ends && new Date(p.sale_ends).getTime()<=Date.now()){
+    const o=Number(p.old_price)||0;
+    return {...p, price:o>0?o:p.price, old_price:0, sale_ends:null};
+  }
+  return p;
+}
 async function listProducts(admin=false) {
   if (!usePostgres) {
     const list = loadJson().products.filter(p => admin || p.active !== false).sort((a,b)=>b.id-a.id);
-    return list.map(p => ({...p, sizes: parseSizes(p.sizes), images: parseImages(p.images)}));
+    return list.map(p => { const q={...p, sizes: parseSizes(p.sizes), images: parseImages(p.images)}; return admin?q:expireSale(q); });
   }
   const q = admin ? "SELECT * FROM products ORDER BY id DESC" : "SELECT * FROM products WHERE active=true ORDER BY id DESC";
   const rows = (await pool.query(q)).rows;
-  return rows.map(p => ({...p, sizes: parseSizes(p.sizes), images: parseImages(p.images)}));
+  return rows.map(p => { const q={...p, sizes: parseSizes(p.sizes), images: parseImages(p.images)}; return admin?q:expireSale(q); });
 }
 const GENDERS=["women","men","kids"], KINDS=["pants","sport","tracksuit","shirt","hoodie","beauty","home","electronics","food","fridge","sweets"], MAKERS=["nike","adidas","under_armour","other"];
 function pick(v,list){ v=String(v||""); return list.includes(v)?v:""; }
@@ -641,8 +659,8 @@ app.post("/api/admin/upload-many", auth("admin"), upload.array("images", 6), asy
   } catch(e){ res.status(500).json({error:"Зураг хадгалахад алдаа: "+e.message}); }
 });
 app.get("/api/admin/products", auth("admin"), async (_,res)=>res.json(await listProducts(true)));
-app.post("/api/admin/products", auth("admin"), async (req,res)=>res.status(201).json(await createProduct(req.body)));
-app.put("/api/admin/products/:id", auth("admin"), async (req,res)=>res.json(await updateProduct(req.params.id,req.body)));
+app.post("/api/admin/products", auth("admin"), async (req,res)=>{ const c=await createProduct(req.body); await applySaleDays(c.id,req.body.sale_days,c); res.status(201).json(c); });
+app.put("/api/admin/products/:id", auth("admin"), async (req,res)=>{ const u=await updateProduct(req.params.id,req.body); await applySaleDays(req.params.id,req.body.sale_days,u); res.json(u); });
 app.delete("/api/admin/products/:id", auth("admin"), async (req,res)=>{await deleteProduct(req.params.id);res.json({ok:true});});
 
 app.get("/api/admin/orders", auth("admin"), async (_,res)=>res.json(await allOrders()));
