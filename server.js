@@ -253,7 +253,7 @@ async function listProducts(admin=false) {
   const rows = (await pool.query(q)).rows;
   return rows.map(p => ({...p, sizes: parseSizes(p.sizes), images: parseImages(p.images)}));
 }
-const GENDERS=["women","men","kids"], KINDS=["pants","sport","tracksuit","shirt","hoodie"], MAKERS=["nike","adidas","under_armour","other"];
+const GENDERS=["women","men","kids"], KINDS=["pants","sport","tracksuit","shirt","hoodie","beauty","home","electronics","food","fridge","sweets"], MAKERS=["nike","adidas","under_armour","other"];
 function pick(v,list){ v=String(v||""); return list.includes(v)?v:""; }
 function cleanOld(o,price){ o=Number(o)||0; price=Number(price)||0; return o>price&&price>0?Math.round(o):0; }
 async function createProduct(p) {
