@@ -17,7 +17,12 @@ const BRAND_LABELS = { outlet_clothes:"Outlet хувцас", outlet_shoes:"Outle
 const BRAND_KEYS = Object.keys(BRAND_LABELS);
 const STAGE_NAMES = { registered:"Бүртгэгдсэн", transport:"Каргонд өгсөн", mongolia:"Монголд буусан", delivered:"Дууссан", cancelled:"Цуцлагдсан" };
 
-async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{}),...(adminToken?{Authorization:"Bearer "+adminToken}:{})}});const d=await r.json().catch(()=>({}));if(!r.ok)throw Error(d.error||"Алдаа");return d}
+async function api(url,opts={}){const r=await fetch(url,{...opts,headers:{"Content-Type":"application/json",...(opts.headers||{}),...(adminToken?{Authorization:"Bearer "+adminToken}:{})}});const d=await r.json().catch(()=>({}));if(r.status===401&&adminToken&&url.startsWith("/api/admin")){adminLogout401();throw Error("Нэвтрэх хугацаа дууссан. Дахин нэвтэрнэ үү.")}
+if(!r.ok)throw Error(d.error||"Алдаа");return d}
+function adminLogout401(){
+  adminToken=""; try{localStorage.removeItem("moode_admin_token")}catch(_){}
+  const l=$("adminLogin"), p=$("adminPanel"); if(l) l.classList.remove("hidden"); if(p) p.classList.add("hidden");
+}
 function money(n){return Number(n||0).toLocaleString("mn-MN")+"₮"}
 function won(n){return Number(n||0).toLocaleString("mn-MN")+"₩"}
 const CARGO_LABELS = {
