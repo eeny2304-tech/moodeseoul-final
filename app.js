@@ -1,4 +1,3 @@
-
 let editingProductId=null, products=[], cart=[], adminToken=localStorage.getItem("moode_admin_token")||"", settings={};
 
 // Keep the cart across page reloads.
@@ -114,7 +113,7 @@ function renderCart(){
     ? cart.map((x,i)=>`<div class="cart-item">${thumb(x)}<div class="ci-info"><b>${esc(x.name)}</b>${x.size?`<span>Размер: ${esc(x.size)}</span>`:""}<span>${money(x.price)}</span></div><div class="ci-right"><div class="qty"><button type="button" onclick="changeQty(${i},-1)">−</button><span>${x.qty}</span><button type="button" onclick="changeQty(${i},1)">+</button></div><b>${money(x.price*x.qty)}</b><button type="button" class="ci-del" onclick="removeFromCart(${i})">Устгах</button></div></div>`).join("")+`<div id="cartSummary">${cartSummaryHtml()}</div>`
     : `<p class="cart-empty">Сагс хоосон байна.</p>`;
 }
-const CARGO_ORDER_PER_KG=7500;
+const CARGO_ORDER_PER_KG=8000;
 function isDeferred(x){ return x.brand==="costco" && x.category!=="mn_belen" && !x.cargo_included; } // Costco: карго ирсний дараа тусдаа
 function cargoCalc(){
   const items=cart.filter(x=>!x.cargo_included && !isDeferred(x));
@@ -141,7 +140,7 @@ function cartSummaryHtml(){
   if(typeof checkoutMode!=="function" || checkoutMode()!=="cargo")
     return `<div class="cart-total"><span>Барааны нийт дүн</span><b>${money(goods)}</b></div>`;
   const c=cargoCalc();
-  const defRow=c.hasDeferred?`<div class="sum-row"><span>✈️ Costco барааны карго (1 кг = ${money(CARGO_ORDER_PER_KG)})</span><b class="inc">Ирсний дараа тусдаа</b></div>`:"";
+  const defRow="";
   const cargoRow=c.allIncluded
     ? (c.upfront?`<div class="sum-row"><span>🚚 Карго</span><b class="inc">Үнэд орсон</b></div>`:"")+defRow
     : `<div class="sum-row"><span>🚚 Карго (${kgText(c.kg)} кг × ${money(CARGO_PER_KG)})</span><b>${c.missing?"~ ":""}${money(c.fee)}</b></div>${c.missing?`<div class="sum-warn">⚠️ Зарим барааны жин оруулаагүй тул карго урьдчилсан дүн.</div>`:""}`+defRow;
@@ -149,9 +148,9 @@ function cartSummaryHtml(){
   return `<div class="cart-sum">
     <div class="sum-row"><span>🛍️ Барааны үнэ</span><b>${money(goods)}</b></div>
     ${cargoRow}
-    <div class="sum-row"><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":(c.upfront?money(c.delivery):"Каргонд тусдаа")}</b></div>
+    ${(c.hasDeferred&&!c.upfront)?"":`<div class="sum-row"><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":money(c.delivery)}</b></div>`}
     <div class="sum-row total"><span>Одоо төлөх дүн</span><b>${c.missing?"~ ":""}${money(total)}</b></div>
-    <div class="sum-note">💳 ${c.hasDeferred?"Одоо шилжүүлэх":"Бүх дүнг одоо шилжүүлнэ"}: <b>${c.missing?"~ ":""}${money(total)}</b> ${c.hasDeferred?(c.upfront?"(бараа"+(c.fee||c.delivery?" + карго + хүргэлт":"")+")":"(зөвхөн барааны үнэ)")+`. ✈️ Costco барааны карго <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — Монголд ирсний дараа каргонд тусад нь төлнө.`:"(бараа + карго + хүргэлт)."}</div>
+    <div class="sum-note">${c.hasDeferred?`🚚 Costco карго: <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — Монголд ирсний дараа тусад нь төлнө.`:`💳 Бүх дүнг одоо шилжүүлнэ: <b>${c.missing?"~ ":""}${money(total)}</b> (бараа + карго + хүргэлт).`}</div>
   </div>`;
 }
 function changeQty(i,d){
@@ -200,9 +199,9 @@ function updateCheckoutMode(){
       : cbox.dataset.std;
     const nDef=cart.filter(isDeferred).length;
     if(nDef && nDef===cart.length){
-      cbox.innerHTML=`<b>🛒 Costco бараа</b><p>📅 14-21 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>🚚 Карго: 1 кг = ${money(CARGO_ORDER_PER_KG)} — Монголд ирсний дараа Oneway cargo-д <b>тусад нь төлж</b> авна.<br>Одоо зөвхөн барааны үнийг шилжүүлнэ.</p>`;
+      cbox.innerHTML=`<b>🛒 Costco бараа</b><p>📅 14-21 хоног<br>🚚 Карго: 1 кг = ${money(CARGO_ORDER_PER_KG)} — ирсний дараа Oneway cargo-д тусад нь төлнө.</p>`;
     } else if(nDef){
-      cbox.innerHTML+=`<p>🛒 Costco бараа: 14-21 хоног. Карго 1 кг = ${money(CARGO_ORDER_PER_KG)} — ирсний дараа тусад нь төлнө.</p>`;
+      cbox.innerHTML+=`<p>🛒 Costco: 14-21 хоног. Карго 1 кг = ${money(CARGO_ORDER_PER_KG)} — ирсний дараа тусдаа.</p>`;
     }
   }
 
@@ -271,7 +270,7 @@ function openProductModal(id, skipUrl){
     <div class="pm-cargo">
       ${p.brand==="costco"&&p.category!=="mn_belen"&&!p.cargo_included
         ? `<b>🛒 Costco бараа</b>
-      <p>⏰ 14-21 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>🚚 Карго: <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — Монголд ирсний дараа Oneway cargo-д тусад нь төлж авна.<br>Одоо зөвхөн барааны үнийг шилжүүлнэ.</p>`
+      <p>⏰ 14-21 хоног<br>🚚 Карго: <b>1 кг = ${money(CARGO_ORDER_PER_KG)}</b> — ирсний дараа Oneway cargo-д тусад нь төлнө.</p>`
         : `<b>🚚 Express газрын карго</b>
       <p>⏰ 12-14 хоног (Мягмар, Баасан гаригт каргонд өгнө)<br>💰 8,000₮ (1 кг) + 9,000₮ (гэр хүргэлт) = 17,000₮<br>Каргоны төлбөр, хүргэлтийн төлбөрийг шууд нийт бодож төлнө.</p>`}
       ${p.pickup?`<p class="pm-pickup"><b>📍 Авах цэг:</b> ${esc(p.pickup)}</p>`:""}
@@ -423,7 +422,7 @@ async function submitOrder(){
     const cc=cargoCalc();
     const dl = cc.pickup ? "Каргоноос өөрөө очиж авна (Oneway cargo, 3-р эмнэлгийн хажууд)" : `Гэр хүргэлт ${CARGO_DELIVERY.toLocaleString("en-US")}₮`;
     note = (cc.upfront ? ((cc.allIncluded ? "Карго үнэд орсон. " : `Карго ${cc.missing?"~":""}${kgText(cc.kg)}кг ≈ ${cc.fee.toLocaleString("en-US")}₮. `) + dl + " (нийт дүнд орсон)") : dl + " (каргонд тусдаа)");
-    if(cc.hasDeferred) note += `. Costco барааны карго 1кг=${CARGO_ORDER_PER_KG.toLocaleString("en-US")}₮ — ирсний дараа тусад нь төлнө (14-21 хоног)`;
+    if(cc.hasDeferred) note += `. Costco карго 1кг=${CARGO_ORDER_PER_KG.toLocaleString("en-US")}₮ ирсний дараа тусдаа (14-21 хоног)`;
   } else {
     if(mode === "mn_direct"){
       cargo_type = "delivery";
@@ -1540,8 +1539,8 @@ function renderPayBlock(){
     const c=cargoCalc(), g=c.goods, ap=c.missing?"~ ":"";
     rows=`<div class="pay-break">
       <div><span>🛍️ Барааны үнэ</span><b>${money(g)}</b></div>
-      <div><span>🚚 Карго${c.allIncluded?"":` (${kgText(c.kg)} кг)`}</span><b>${c.allIncluded?(c.upfront?"Үнэд орсон":"Ирсний дараа тусдаа"):ap+money(c.fee)}</b></div>
-      <div><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":(c.upfront?money(c.delivery):"Каргонд тусдаа")}</b></div>
+      ${(c.hasDeferred&&!c.upfront)?"":`<div><span>🚚 Карго${c.allIncluded?"":` (${kgText(c.kg)} кг)`}</span><b>${c.allIncluded?"Үнэд орсон":ap+money(c.fee)}</b></div>
+      <div><span>${c.pickup?"📦 Каргоноос очиж авна":"🏠 Гэр хүргэлт"}</span><b>${c.pickup?"0₮":money(c.delivery)}</b></div>`}
     </div>`;
   }
   el.innerHTML=`<div class="pay-card">
