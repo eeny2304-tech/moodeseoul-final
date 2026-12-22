@@ -1161,3 +1161,9 @@ body{padding-bottom:84px}
 
 .sale-timer{margin:8px 0 2px;font-size:.8rem;font-weight:700;color:#e11d48}
 .sh-tag.sale{color:#e11d48;font-weight:700;margin-left:6px}
+
+/* ===== Том, хөдөлгөөнгүй 3 ангилал ===== */
+#brandTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;overflow:visible;padding:4px 0 14px}
+#brandTabs .brand-tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:16px 6px;border-radius:16px;font-size:.82rem;font-weight:800;white-space:normal;text-align:center;line-height:1.2;color:var(--ink)}
+#brandTabs .bt-ic{font-size:1.7rem;line-height:1}
+#typeTabs{display:none}
