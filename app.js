@@ -507,8 +507,8 @@ function fallbackCopy(value, done){
 
 let activeBrand = "";
 let activeType = "ready";
-function selectType(t){ activeType=t; activeSize=""; renderSubFilters(); document.querySelectorAll("#typeTabs .type-tab").forEach(b=>b.classList.toggle("active",b.dataset.type===t)); filterProducts(); }
-function setType(btn){ activeType=btn.dataset.type; activeSize=""; renderSubFilters(); document.querySelectorAll("#typeTabs .type-tab").forEach(b=>b.classList.toggle("active",b===btn)); filterProducts(); }
+function selectType(t){ /* бэлэн/захиалга салгахаа больсон */ }
+function setType(btn){}
 
 let activeGender="", activeKind="", activeMaker="", activeSize="";
 const GENDER_LABELS={women:"Эмэгтэй",men:"Эрэгтэй",kids:"Хүүхэд"};
@@ -528,7 +528,7 @@ function renderSubFilters(){
   if(activeBrand==="costco"){ el.innerHTML=chipRow([["","Бүгд"],...Object.entries(COSTCO_LABELS)],activeKind,"setSub.bind(null,'kind')"); return; }
   if(activeBrand!=="outlet_clothes" && activeBrand!=="outlet_shoes"){ el.innerHTML=""; return; }
   const clothes=activeBrand==="outlet_clothes";
-  const base=products.filter(p=>p.brand===activeBrand && (activeType==="order"?p.category==="order":p.category!=="order"));
+  const base=products.filter(p=>p.brand===activeBrand);
   const set=new Set(); base.forEach(p=>sizeTokens(p).forEach(t=>set.add(t)));
   const sizes=[...set].sort(sizeSort);
   let html="";
@@ -545,12 +545,13 @@ function setSub(kind,v){
   if(kind==="gender") activeGender=v; else if(kind==="kind") activeKind=v; else if(kind==="maker") activeMaker=v; else activeSize=v;
   renderSubFilters(); filterProducts();
 }
-function setBrand(btn){
-  document.querySelectorAll(".brand-tab").forEach(b=>b.classList.remove("active"));
-  btn.classList.add("active");
-  activeBrand = btn.dataset.brand || "";
+function setBrand(btn){ chooseBrand(btn.classList.contains("active")?"":(btn.dataset.brand||"")); }  // дахин дарвал бүгдийг харуулна
+function chooseBrand(b){
+  const btn=b?document.querySelector('#brandTabs .brand-tab[data-brand="'+b+'"]'):null;
+  document.querySelectorAll(".brand-tab").forEach(x=>x.classList.toggle("active",x===btn));
+  activeBrand = b || "";
   activeGender=activeKind=activeMaker=activeSize=""; renderSubFilters();
-  const hint=$("brandHint"); if(hint){ hint.textContent=btn.dataset.hint||""; hint.classList.toggle("hidden",!btn.dataset.hint); }
+  const hint=$("brandHint"); if(hint){ const t=(btn&&btn.dataset.hint)||""; hint.textContent=t; hint.classList.toggle("hidden",!t); }
   filterProducts();
 }
 
@@ -587,7 +588,7 @@ function sizeMatches(p,w){
 }
 function filterProducts(){
   const q=($("productSearch")?.value||"").trim().toLowerCase();
-  let filtered = products.filter(p=>activeType==="order"?p.category==="order":p.category!=="order");
+  let filtered = products.slice();
   if(q){
     const words=q.split(/\s+/).filter(Boolean);
     filtered = filtered.filter(p=>words.every(w=>(p.name||"").toLowerCase().includes(w) || sizeMatches(p,w)));
@@ -606,25 +607,21 @@ function filterProducts(){
   if(activeSize && (activeBrand==="outlet_clothes"||activeBrand==="outlet_shoes")) filtered=filtered.filter(p=>sizeTokens(p).includes(activeSize));
   const subOn=!!(activeGender||activeKind||activeMaker||activeSize);
   const el=$("products");
-  if(!filtered.length){ el.innerHTML=`<div class="admin-card">${(q||activeBrand)?"Хайлтад тохирох бараа олдсонгүй.":(activeType==="order"?"Захиалгаар авах бараа одоогоор алга.":"Бэлэн бараа одоогоор алга.")}</div>`; return; }
+  if(!filtered.length){ el.innerHTML=`<div class="admin-card">${(q||activeBrand)?"Хайлтад тохирох бараа олдсонгүй.":"Бараа одоогоор алга."}</div>`; return; }
   if(q || activeBrand || subOn){
     el.innerHTML=`<div class="grid wrap shelf-grid">${filtered.map(shelfCardHtml).join("")}</div>`;
     return;
   }
   const inStock=p=>(Array.isArray(p.sizes)&&p.sizes.length?p.sizes.reduce((s,z)=>s+(Number(z.qty)||0),0):Number(p.stock||0))>0;
   const by=c=>filtered.filter(p=>p.category===c);
-  if(activeType==="order"){
-    el.innerHTML=productSection("✈️ Солонгосоос захиалгаар","12-14 хоногт Монголд ирнэ",by("order"))
-      || `<div class="admin-card">Захиалгаар авах бараа одоогоор алга.</div>`;
-    return;
-  }
-  const ready=filtered.filter(p=>p.category!=="order");
+  const ready=filtered;
   el.innerHTML=
     productSection("🔥 Өнөөдрийн онцлох","Хамгийн их үзэлттэй бараа",ready.filter(p=>p.featured&&inStock(p)),"sec-featured")+
     productSection("🇲🇳 Монголд бэлэн — шууд аваарай","Хүргэлт 7,000₮",by("mn_belen"))+
     productSection("🇰🇷 Солонгост бэлэн","Солонгост хүлээн авах эсвэл Монголд авах",by("kr_belen"),"sec-kr")+
-    productSection("Бусад","",ready.filter(p=>!["mn_belen","kr_belen"].includes(p.category)))
-    || `<div class="admin-card">Бэлэн бараа одоогоор алга.</div>`;
+    productSection("✈️ Солонгосоос захиалгаар","12-14 хоногт Монголд ирнэ (Costco 14-21 хоног)",by("order"),"sec-order")+
+    productSection("Бусад","",ready.filter(p=>!["mn_belen","kr_belen","order"].includes(p.category)))
+    || `<div class="admin-card">Бараа одоогоор алга.</div>`;
 }
 
 async function trackOrders(){
@@ -1560,10 +1557,10 @@ function closeWelcome(){ $("welcomeModal").classList.add("hidden"); }
 function welcomeGo(what){
   closeWelcome();
   if(what==="track"){ scrollToMyOrders(); return; }
-  if(what==="order"){ const t=$("typeTabs"); t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); setTimeout(()=>t.classList.remove("pulse"),2600); }
+  
   if(what==="kr"){ window.__preferKr=true; selectType("ready"); }
   setTimeout(()=>{
-    const target = what==="kr" ? ($("sec-kr")||$("typeTabs")) : $("typeTabs");
+    const target = what==="kr" ? ($("sec-kr")||$("brandTabs")) : ($("sec-order")||$("brandTabs"));
     target.scrollIntoView({behavior:"smooth",block:"start"});
   },80);
 }
@@ -1759,8 +1756,7 @@ function exportSales(){
 function quickGo(k){
   selectType("ready");
   const q=$("productSearch"); if(q) q.value="";
-  const tab=document.querySelector('.brand-tab[data-brand="'+((k==="featured"||k==="kr")?"":k)+'"]');
-  if(tab) setBrand(tab);
+  chooseBrand((k==="featured"||k==="kr")?"":k);
   document.querySelectorAll("#quickNav .qk").forEach(b=>b.classList.toggle("on",b.dataset.qk===k));
   setTimeout(()=>{
     const el=(k==="featured"?$("sec-featured"):k==="kr"?$("sec-kr"):null)||$("shopSec");
