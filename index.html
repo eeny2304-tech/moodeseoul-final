@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://moodeseoul.com/IMG_8588.jpeg">
 <link rel="icon" href="/IMG_8588.jpeg">
 
-<link rel="stylesheet" href="/style.css?v=20261222a">
+<link rel="stylesheet" href="/style.css?v=20261222c">
 </head>
 <body>
 <header class="top">
@@ -59,6 +59,14 @@
   </div>
   <div class="hero-card"><b>Хүргэлт</b><strong id="groundDays">12-14 хоног</strong><span>Мягмар, Баасан гаригт өгнө</span></div>
 </section>
+
+<nav class="quick" id="quickNav" aria-label="Ангилал">
+  <button type="button" class="qk" data-qk="featured" onclick="quickGo('featured')"><span class="qk-ic">🔥</span><span class="qk-t">Өнөөдрийн онцлох</span></button>
+  <button type="button" class="qk" data-qk="kr" onclick="quickGo('kr')"><span class="qk-ic">🇰🇷</span><span class="qk-t">Солонгост бэлэн</span></button>
+  <button type="button" class="qk" data-qk="outlet_clothes" onclick="quickGo('outlet_clothes')"><span class="qk-ic">👕</span><span class="qk-t">Хувцас</span></button>
+  <button type="button" class="qk" data-qk="outlet_shoes" onclick="quickGo('outlet_shoes')"><span class="qk-ic">👟</span><span class="qk-t">Гутал</span></button>
+  <button type="button" class="qk" data-qk="costco" onclick="quickGo('costco')"><span class="qk-ic">🛒</span><span class="qk-t">Costco</span></button>
+</nav>
 
 <section class="theme-dark" id="shopSec">
   <div class="section-title"><h2>Бараа</h2><button onclick="loadProducts()">Шинэчлэх ↻</button></div>
@@ -183,7 +191,7 @@
       <label>Ангилал<select id="e_cat"><option value="mn_belen">Монголд бэлэн</option><option value="kr_belen">Солонгост бэлэн</option><option value="order">Захиалгийн бараа</option></select></label>
       <label>Төрөл<select id="e_brand"><option value="">Төрөл сонгох</option><option value="outlet_clothes">Outlet хувцас</option><option value="outlet_shoes">Outlet гутал</option><option value="costco">Costco</option><option value="olive_young">Olive Young</option></select></label>
       <label>Хүйс (хувцас)<select id="e_gender"><option value="">Хүйс (хувцас)</option><option value="women">Эмэгтэй</option><option value="men">Эрэгтэй</option><option value="kids">Хүүхэд</option></select></label>
-      <label>Хувцасны төрөл<select id="e_kind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option></select></label>
+      <label>Хувцасны төрөл<select id="e_kind"><option value="">Хувцасны төрөл</option><option value="pants">Өмд</option><option value="sport">Дасгалын хувцас</option><option value="tracksuit">Подволк</option><option value="shirt">Цамц</option><option value="hoodie">Hoodie</option><option value="beauty">Costco · Гоо сайхан</option><option value="home">Costco · Гэр ахуй</option><option value="electronics">Costco · Цахилгаан хэрэгсэл</option><option value="food">Costco · Хүнс</option><option value="fridge">Costco · Хөргөгчинд байдаг хүнс</option><option value="sweets">Costco · Амттан</option></select></label>
       <label>Брэнд (гутал)<select id="e_maker"><option value="">Брэнд (гутал)</option><option value="nike">Nike</option><option value="adidas">Adidas</option><option value="under_armour">Under Armour</option><option value="other">Бусад</option></select></label>
     </div>
     <label class="edit-full">📍 Авах цэг<input id="e_pickup"></label>
@@ -367,5 +375,5 @@
   <div class="footer-bottom">© 2026 <span id="footerName">MOODE SEOUL</span>. Бүх эрх хуулиар хамгаалагдсан.</div>
 </footer>
 
-<script src="/app.js?v=20261222a"></script>
+<script src="/app.js?v=20261222c"></script>
 </body></html>
