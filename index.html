@@ -28,7 +28,7 @@
 <meta name="twitter:image" content="https://moodeseoul.com/IMG_8588.jpeg">
 <link rel="icon" href="/IMG_8588.jpeg">
 
-<link rel="stylesheet" href="/style.css?v=20261223a">
+<link rel="stylesheet" href="/style.css?v=20261223b">
 </head>
 <body>
 <header class="top">
@@ -70,17 +70,11 @@
 
 <section class="theme-dark" id="shopSec">
   <div class="section-title"><h2>Бараа</h2><button onclick="loadProducts()">Шинэчлэх ↻</button></div>
-  <div class="type-tabs" id="typeTabs">
-    <button class="type-tab active" data-type="ready" onclick="setType(this)">🛍️ Бэлэн бараа</button>
-    <button class="type-tab" data-type="order" onclick="setType(this)">✈️ Захиалгаар</button>
-  </div>
   <input id="productSearch" class="product-search" placeholder="🔍 Нэр эсвэл размер (жиш: 42, nike 265)" oninput="filterProducts()">
   <div class="brand-tabs" id="brandTabs">
-    <button class="brand-tab active" data-brand="" onclick="setBrand(this)">Бүгд</button>
-    <button class="brand-tab" data-brand="outlet_clothes" data-hint="Nike, Adidas гэх мэт" onclick="setBrand(this)">👕 Outlet хувцас</button>
-    <button class="brand-tab" data-brand="outlet_shoes" data-hint="Nike, Adidas, Under Armour гэх мэт" onclick="setBrand(this)">👟 Outlet гутал</button>
-    <button class="brand-tab" data-brand="costco" onclick="setBrand(this)">🛒 Costco</button>
-    <button class="brand-tab" data-brand="olive_young" onclick="setBrand(this)">💄 Olive Young</button>
+    <button class="brand-tab" data-brand="outlet_clothes" data-hint="Nike, Adidas гэх мэт" onclick="setBrand(this)"><span class="bt-ic">👕</span>Outlet хувцас</button>
+    <button class="brand-tab" data-brand="outlet_shoes" data-hint="Nike, Adidas, Under Armour гэх мэт" onclick="setBrand(this)"><span class="bt-ic">👟</span>Outlet гутал</button>
+    <button class="brand-tab" data-brand="costco" onclick="setBrand(this)"><span class="bt-ic">🛒</span>Costco</button>
   </div>
   <p class="brand-hint hidden" id="brandHint"></p>
   <div id="subFilters" class="sub-filters"></div>
@@ -377,5 +371,5 @@
   <div class="footer-bottom">© 2026 <span id="footerName">MOODE SEOUL</span>. Бүх эрх хуулиар хамгаалагдсан.</div>
 </footer>
 
-<script src="/app.js?v=20261223a"></script>
+<script src="/app.js?v=20261223b"></script>
 </body></html>
