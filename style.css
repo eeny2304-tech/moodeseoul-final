@@ -1139,3 +1139,22 @@ body{padding-bottom:84px}
 .theme-dark .grid.wrap.shelf-grid .shelf-card{flex:none;max-width:none;width:auto}
 .theme-dark .shelf{padding-left:0;padding-right:0}
 @media(min-width:720px){.theme-dark .grid.wrap.shelf-grid{grid-template-columns:repeat(5,1fr)}}
+
+/* ===== Хурдан ангилал ===== */
+.quick{display:flex;justify-content:space-between;gap:6px;padding:4px 16px 16px;overflow-x:auto;scrollbar-width:none}
+.quick::-webkit-scrollbar{display:none}
+.qk{flex:1 0 62px;background:none;border:0;padding:0;display:flex;flex-direction:column;align-items:center;gap:7px;cursor:pointer;color:var(--ink);font:inherit}
+.qk-ic{width:56px;height:56px;border-radius:50%;background:#f3f3f6;display:flex;align-items:center;justify-content:center;font-size:1.55rem;border:2px solid transparent;transition:border-color .2s,transform .15s}
+.qk:active .qk-ic{transform:scale(.94)}
+.qk.on .qk-ic{border-color:var(--ink)}
+.qk-t{font-size:.68rem;line-height:1.25;text-align:center;font-weight:600;max-width:70px}
+#shopSec,.prod-section{scroll-margin-top:72px}
+/* зургийг арай том болгов */
+.shelf{gap:10px}
+.shelf-card{flex:0 0 44%;max-width:190px}
+.sh-img{border-radius:14px}
+.sh-img img{padding:0;transform:scale(1.12)}
+.sh-name{font-size:.82rem}
+.sh-price{font-size:.9rem}
+.theme-dark .grid.wrap.shelf-grid{gap:18px 8px}
+@media(min-width:720px){.shelf-card{flex-basis:190px}}
